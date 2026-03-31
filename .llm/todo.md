@@ -9,11 +9,11 @@
 
 ## Phase 2: Core Types & Data Model
 - [x] Define TypeScript types (GridImage, GridState, etc.) in types.ts
-- [ ] Implement grid state management with useReducer (add, remove, swap, update image)
+- [x] Implement grid state management with useReducer (add, remove, swap, update image)
 
 ## Phase 3: Upload Flow
-- [ ] Build DropZone component (drag-and-drop + file picker)
-- [ ] Build UploadView with 3x3 empty grid layout (center slot distinguished)
+- [x] Build DropZone component (drag-and-drop + file picker)
+- [x] Build UploadView with 3x3 empty grid layout (center slot distinguished)
 - [ ] Implement useImageUpload hook (file validation, object URL creation, resize if > 4000px)
 - [ ] Add upload progress indicator (X/9 images uploaded)
 - [ ] Handle bulk upload (auto-assign center + 8 surrounding)
