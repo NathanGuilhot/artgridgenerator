@@ -1,8 +1,8 @@
 # Art Grid Generator — Todo
 
 ## Phase 1: Project Setup
-- [ ] Initialize Vite project with React + TypeScript template using yarn
-- [ ] Install and configure Tailwind CSS
+- [x] Initialize Vite project with React + TypeScript template using yarn
+- [x] Install and configure Tailwind CSS
 - [ ] Set up project structure (components/, hooks/, utils/, types.ts)
 - [ ] Configure dark theme base styles and typography (Inter font)
 - [ ] Set up index.html with proper meta tags (viewport, title, favicon)
