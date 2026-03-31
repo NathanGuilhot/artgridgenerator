@@ -57,7 +57,8 @@ export function gridReducer(state: GridState, action: GridAction): GridState {
     }
 
     case "SELECT_CELL": {
-      return { ...state, selectedCell: action.payload }
+      const next = action.payload === state.selectedCell ? null : action.payload
+      return { ...state, selectedCell: next }
     }
 
     case "SET_VIEW": {

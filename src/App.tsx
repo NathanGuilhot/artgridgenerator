@@ -27,7 +27,7 @@ function getEmptyPositions(
 }
 
 function App() {
-  const { state, addImage, setView, filledCount } = useGridState()
+  const { state, addImage, setView, selectCell, filledCount } = useGridState()
   const { processFiles } = useImageUpload()
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -77,7 +77,11 @@ function App() {
             onFilesDropped={handleFilesDropped}
           />
         ) : (
-          <EditorView images={state.images} />
+          <EditorView
+            images={state.images}
+            selectedCell={state.selectedCell}
+            onSelectCell={selectCell}
+          />
         )}
       </ViewTransition>
     </div>

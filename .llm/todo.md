@@ -20,10 +20,10 @@
 - [x] Smooth transition from upload view to editor view
 
 ## Phase 4: Grid Display & Editor
-- [ ] Build GridEditor component (3x3 responsive grid layout)
-- [ ] Build GridCell component (clipped image container with CSS transforms)
-- [ ] Make grid responsive (fills viewport width on mobile, centered with max-width on desktop)
-- [ ] Add cell selection state (subtle highlight on selected cell)
+- [x] Build GridEditor component (3x3 responsive grid layout)
+- [x] Build GridCell component (clipped image container with CSS transforms)
+- [x] Make grid responsive (fills viewport width on mobile, centered with max-width on desktop)
+- [x] Add cell selection state (subtle highlight on selected cell)
 
 ## Phase 5: Zoom & Pan
 - [ ] Implement useZoomPan hook with pointer events
