@@ -6,6 +6,7 @@ import { EditorView } from "./components/EditorView"
 import { ViewTransition } from "./components/ViewTransition"
 import { CENTER_POSITION, GRID_SIZE } from "./types"
 import type { GridSlot } from "./types"
+import { autoSortImages } from "./utils/autoSort"
 
 const TRANSITION_DELAY = 600
 
@@ -27,12 +28,17 @@ function getEmptyPositions(
 }
 
 function App() {
-  const { state, addImage, setView, selectCell, filledCount } = useGridState()
+  const { state, addImage, updateImage, setImages, setView, selectCell, filledCount } = useGridState()
   const { processFiles } = useImageUpload()
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hasSortedRef = useRef(false)
 
   useEffect(() => {
-    if (filledCount === GRID_SIZE && state.view === "upload") {
+    if (filledCount === GRID_SIZE && state.view === "upload" && !hasSortedRef.current) {
+      hasSortedRef.current = true
+      const sorted = autoSortImages(state.images)
+      setImages(sorted)
+
       transitionTimerRef.current = setTimeout(() => {
         setView("editor")
       }, TRANSITION_DELAY)
@@ -43,7 +49,12 @@ function App() {
         transitionTimerRef.current = null
       }
     }
-  }, [filledCount, state.view, setView])
+  }, [filledCount, state.view, state.images, setImages, setView])
+
+  const handleResort = useCallback(() => {
+    const sorted = autoSortImages(state.images)
+    setImages(sorted)
+  }, [state.images, setImages])
 
   const handleFilesDropped = useCallback(
     async (files: File[], position: number) => {
@@ -81,6 +92,8 @@ function App() {
             images={state.images}
             selectedCell={state.selectedCell}
             onSelectCell={selectCell}
+            onUpdateImage={updateImage}
+            onResort={handleResort}
           />
         )}
       </ViewTransition>

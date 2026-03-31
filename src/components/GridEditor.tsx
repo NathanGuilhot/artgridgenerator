@@ -1,25 +1,19 @@
 import { useCallback, useRef } from "react"
 import { GridCell } from "./GridCell"
 import { GRID_SIZE, CELL_GAP } from "../types"
-import type { GridSlot } from "../types"
+import type { GridImage, GridSlot } from "../types"
 
 interface GridEditorProps {
   images: GridSlot[]
   selectedCell: number | null
   onSelectCell: (position: number | null) => void
+  onUpdateImage: (position: number, updates: Partial<GridImage>) => void
 }
 
 const slots = Array.from({ length: GRID_SIZE }, (_, i) => i)
 
-export function GridEditor({ images, selectedCell, onSelectCell }: GridEditorProps) {
+export function GridEditor({ images, selectedCell, onSelectCell, onUpdateImage }: GridEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-
-  const handleSelect = useCallback(
-    (position: number) => {
-      onSelectCell(position)
-    },
-    [onSelectCell],
-  )
 
   const handleBackgroundClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -46,7 +40,8 @@ export function GridEditor({ images, selectedCell, onSelectCell }: GridEditorPro
             position={position}
             image={images[position]}
             isSelected={selectedCell === position}
-            onSelect={handleSelect}
+            onSelect={onSelectCell}
+            onUpdateImage={onUpdateImage}
           />
         ))}
       </div>

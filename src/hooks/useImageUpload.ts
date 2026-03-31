@@ -8,6 +8,7 @@ import {
   DEFAULT_ZOOM,
   MAX_IMAGE_DIMENSION,
 } from "../types"
+import { analyzeImageColors } from "../utils/colorAnalysis"
 
 interface UploadError {
   file: File
@@ -129,6 +130,16 @@ export function useImageUpload(): UseImageUploadReturn {
           const position = positions[positionIndex]
           positionIndex++
 
+          let dominantColor = { h: 0, s: 0, l: 0 }
+          let avgLuminance = 0
+          try {
+            const analysis = await analyzeImageColors(url)
+            dominantColor = analysis.dominantColor
+            avgLuminance = analysis.avgLuminance
+          } catch {
+            /* non-critical */
+          }
+
           results.push({
             id: crypto.randomUUID(),
             file: processedFile,
@@ -139,8 +150,8 @@ export function useImageUpload(): UseImageUploadReturn {
             panY: DEFAULT_PAN,
             brightness: DEFAULT_BRIGHTNESS,
             saturation: DEFAULT_SATURATION,
-            dominantColor: { h: 0, s: 0, l: 0 },
-            avgLuminance: 0,
+            dominantColor,
+            avgLuminance,
           })
         } catch {
           newErrors.push({ file, reason: "Failed to process image" })
