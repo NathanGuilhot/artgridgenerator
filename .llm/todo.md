@@ -14,10 +14,10 @@
 ## Phase 3: Upload Flow
 - [x] Build DropZone component (drag-and-drop + file picker)
 - [x] Build UploadView with 3x3 empty grid layout (center slot distinguished)
-- [ ] Implement useImageUpload hook (file validation, object URL creation, resize if > 4000px)
-- [ ] Add upload progress indicator (X/9 images uploaded)
-- [ ] Handle bulk upload (auto-assign center + 8 surrounding)
-- [ ] Smooth transition from upload view to editor view
+- [x] Implement useImageUpload hook (file validation, object URL creation, resize if > 4000px)
+- [x] Add upload progress indicator (X/9 images uploaded)
+- [x] Handle bulk upload (auto-assign center + 8 surrounding)
+- [x] Smooth transition from upload view to editor view
 
 ## Phase 4: Grid Display & Editor
 - [ ] Build GridEditor component (3x3 responsive grid layout)

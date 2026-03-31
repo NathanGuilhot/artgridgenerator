@@ -5,6 +5,7 @@ import type { GridSlot } from "../types"
 
 interface UploadViewProps {
   images: GridSlot[]
+  filledCount: number
   onFilesDropped: (files: File[], position: number) => void
 }
 
@@ -81,7 +82,7 @@ function GridSlotCell({
         <img
           src={image.url}
           alt={isCenter ? "Your photo" : `Artwork ${position + 1}`}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover animate-[fadeScaleIn_300ms_ease-out_both]"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
@@ -92,7 +93,37 @@ function GridSlotCell({
   )
 }
 
-export function UploadView({ images, onFilesDropped }: UploadViewProps) {
+function ProgressIndicator({ filled, total }: { filled: number; total: number }) {
+  if (filled === 0) return null
+
+  const isComplete = filled === total
+  const percentage = (filled / total) * 100
+
+  return (
+    <div className="flex flex-col items-center gap-2 w-full">
+      <div className="w-full h-1 bg-surface rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ease-out ${isComplete ? "bg-emerald-500" : "bg-accent"}`}
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+      <p className="text-text-secondary text-sm">
+        {isComplete ? (
+          <span className="text-emerald-400 font-medium">All images uploaded</span>
+        ) : (
+          <>
+            <span className="text-text-primary font-medium">{filled}</span>
+            <span className="text-text-muted"> / </span>
+            <span className="text-text-primary font-medium">{total}</span>
+            <span className="text-text-muted"> images uploaded</span>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+export function UploadView({ images, filledCount, onFilesDropped }: UploadViewProps) {
   const handleSlotFiles = useCallback(
     (position: number) => (files: File[]) => {
       onFilesDropped(files, position)
@@ -100,10 +131,17 @@ export function UploadView({ images, onFilesDropped }: UploadViewProps) {
     [onFilesDropped],
   )
 
+  const handleBulkFiles = useCallback(
+    (files: File[]) => {
+      onFilesDropped(files, -1)
+    },
+    [onFilesDropped],
+  )
+
   const slots = Array.from({ length: GRID_SIZE }, (_, i) => i)
 
   return (
-    <div className="w-full max-w-lg mx-auto px-4">
+    <div className="w-full max-w-lg mx-auto px-4 flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-0.5">
         {slots.map((position) => (
           <GridSlotCell
@@ -114,6 +152,10 @@ export function UploadView({ images, onFilesDropped }: UploadViewProps) {
           />
         ))}
       </div>
+      <ProgressIndicator filled={filledCount} total={GRID_SIZE} />
+      {filledCount < GRID_SIZE && (
+        <DropZone onFiles={handleBulkFiles} multiple className="mt-2" />
+      )}
     </div>
   )
 }
