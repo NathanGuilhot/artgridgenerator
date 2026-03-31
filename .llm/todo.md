@@ -3,12 +3,12 @@
 ## Phase 1: Project Setup
 - [x] Initialize Vite project with React + TypeScript template using yarn
 - [x] Install and configure Tailwind CSS
-- [ ] Set up project structure (components/, hooks/, utils/, types.ts)
-- [ ] Configure dark theme base styles and typography (Inter font)
-- [ ] Set up index.html with proper meta tags (viewport, title, favicon)
+- [x] Set up project structure (components/, hooks/, utils/, types.ts)
+- [x] Configure dark theme base styles and typography (Inter font)
+- [x] Set up index.html with proper meta tags (viewport, title, favicon)
 
 ## Phase 2: Core Types & Data Model
-- [ ] Define TypeScript types (GridImage, GridState, etc.) in types.ts
+- [x] Define TypeScript types (GridImage, GridState, etc.) in types.ts
 - [ ] Implement grid state management with useReducer (add, remove, swap, update image)
 
 ## Phase 3: Upload Flow
