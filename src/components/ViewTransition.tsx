@@ -5,8 +5,8 @@ interface ViewTransitionProps {
   children: ReactNode
 }
 
-const FADE_OUT_DURATION = 300
-const FADE_IN_DURATION = 400
+const FADE_OUT_DURATION = 250
+const FADE_IN_DURATION = 350
 
 type Phase = "visible" | "fading-out" | "swapped" | "fading-in"
 
@@ -52,15 +52,11 @@ function getStyles(phase: Phase): CSSProperties {
     case "visible":
       return {
         opacity: 1,
-        transform: "translateY(0) scale(1)",
-        transitionProperty: "opacity, transform",
-        transitionDuration: `${FADE_IN_DURATION}ms`,
-        transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
       }
     case "fading-out":
       return {
         opacity: 0,
-        transform: "translateY(-8px) scale(0.98)",
+        transform: "translateY(-6px) scale(0.99)",
         transitionProperty: "opacity, transform",
         transitionDuration: `${FADE_OUT_DURATION}ms`,
         transitionTimingFunction: "cubic-bezier(0.4, 0, 1, 1)",
@@ -68,7 +64,7 @@ function getStyles(phase: Phase): CSSProperties {
     case "swapped":
       return {
         opacity: 0,
-        transform: "translateY(12px) scale(0.98)",
+        transform: "translateY(10px) scale(0.99)",
         transition: "none",
       }
     case "fading-in":
@@ -158,7 +154,10 @@ export function ViewTransition({ viewKey, children }: ViewTransitionProps) {
   return (
     <div
       className="w-full flex justify-center"
-      style={getStyles(state.phase)}
+      style={{
+        ...getStyles(state.phase),
+        willChange: state.phase === "visible" ? "auto" : "opacity, transform",
+      }}
     >
       {state.renderedChildren}
     </div>

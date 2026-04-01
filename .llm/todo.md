@@ -26,23 +26,23 @@
 - [x] Add cell selection state (subtle highlight on selected cell)
 
 ## Phase 5: Zoom & Pan
-- [ ] Implement useZoomPan hook with pointer events
-- [ ] Desktop: mouse wheel to zoom, click-drag to pan
-- [ ] Mobile: pinch-to-zoom, touch-drag to pan
-- [ ] Constrain so image always covers the cell (no empty space visible)
-- [ ] Smooth transform animations
+- [x] Implement useZoomPan hook with pointer events
+- [x] Desktop: mouse wheel to zoom, click-drag to pan
+- [x] Mobile: pinch-to-zoom, touch-drag to pan
+- [x] Constrain so image always covers the cell (no empty space visible)
+- [x] Smooth transform animations
 
 ## Phase 6: Color Analysis & Auto-Sort
-- [ ] Implement colorAnalysis.ts — extract dominant color (HSL) and average luminance via canvas pixel sampling
-- [ ] Implement autoSort.ts — sort 8 artworks by hue into a ring pattern around the center for visual coherence
-- [ ] Run auto-sort automatically when all 9 images are uploaded
-- [ ] Add "Re-sort" button in editor
+- [x] Implement colorAnalysis.ts — extract dominant color (HSL) and average luminance via canvas pixel sampling
+- [x] Implement autoSort.ts — sort 8 artworks by hue into a ring pattern around the center for visual coherence
+- [x] Run auto-sort automatically when all 9 images are uploaded
+- [x] Add "Re-sort" button in editor
 
 ## Phase 7: Drag to Reorder
-- [ ] Implement useDragReorder hook with pointer events
-- [ ] Visual feedback: lifted cell with drop shadow, drop target highlight
-- [ ] Swap positions on drop with smooth animation
-- [ ] Mobile: long-press to initiate drag
+- [x] Implement useDragReorder hook with pointer events
+- [x] Visual feedback: lifted cell with drop shadow, drop target highlight
+- [x] Swap positions on drop with smooth animation
+- [x] Mobile: long-press to initiate drag
 
 ## Phase 8: Per-Cell Adjustments
 - [ ] Build ImageAdjuster component (brightness + saturation sliders)

@@ -154,17 +154,10 @@ export function useZoomPan({
   const handleTouchStart = useCallback(
     (e: TouchEvent) => {
       if (!enabled) return
-      if (e.touches.length === 1 && stateRef.current.zoom > 1) {
-        e.preventDefault()
-        gestureActive.current = true
-        const touch = e.touches[0]
-        dragStart.current = { x: touch.clientX, y: touch.clientY }
-        panStart.current = { x: stateRef.current.panX, y: stateRef.current.panY }
-        isDragging.current = true
-      }
 
       if (e.touches.length === 2) {
         e.preventDefault()
+        e.stopPropagation()
         gestureActive.current = true
         isDragging.current = false
         const d = getDistance(e.touches[0], e.touches[1])
@@ -175,6 +168,16 @@ export function useZoomPan({
         const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2
         const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2
         dragStart.current = { x: midX, y: midY }
+        return
+      }
+
+      if (e.touches.length === 1 && stateRef.current.zoom > 1) {
+        e.preventDefault()
+        gestureActive.current = true
+        const touch = e.touches[0]
+        dragStart.current = { x: touch.clientX, y: touch.clientY }
+        panStart.current = { x: stateRef.current.panX, y: stateRef.current.panY }
+        isDragging.current = true
       }
     },
     [enabled],
@@ -184,24 +187,9 @@ export function useZoomPan({
     (e: TouchEvent) => {
       if (!gestureActive.current) return
 
-      if (e.touches.length === 1 && isDragging.current) {
-        e.preventDefault()
-        const touch = e.touches[0]
-        const rect = elementRef.current?.getBoundingClientRect()
-        if (!rect) return
-
-        const dx = (touch.clientX - dragStart.current.x) / rect.width
-        const dy = (touch.clientY - dragStart.current.y) / rect.height
-
-        const { zoom: currentZoom } = stateRef.current
-        const newPanX = panStart.current.x + dx / currentZoom
-        const newPanY = panStart.current.y + dy / currentZoom
-
-        applyUpdate({ panX: newPanX, panY: newPanY })
-      }
-
       if (e.touches.length === 2) {
         e.preventDefault()
+        e.stopPropagation()
         const d = getDistance(e.touches[0], e.touches[1])
         const scale = d / pinchStartDistance.current
         const newZoom = clampZoom(pinchStartZoom.current * scale)
@@ -219,6 +207,23 @@ export function useZoomPan({
         const newPanY = panStart.current.y + dy / newZoom
 
         applyUpdate({ zoom: newZoom, panX: newPanX, panY: newPanY })
+        return
+      }
+
+      if (e.touches.length === 1 && isDragging.current) {
+        e.preventDefault()
+        const touch = e.touches[0]
+        const rect = elementRef.current?.getBoundingClientRect()
+        if (!rect) return
+
+        const dx = (touch.clientX - dragStart.current.x) / rect.width
+        const dy = (touch.clientY - dragStart.current.y) / rect.height
+
+        const { zoom: currentZoom } = stateRef.current
+        const newPanX = panStart.current.x + dx / currentZoom
+        const newPanY = panStart.current.y + dy / currentZoom
+
+        applyUpdate({ panX: newPanX, panY: newPanY })
       }
     },
     [applyUpdate],
@@ -235,7 +240,7 @@ export function useZoomPan({
         const touch = e.touches[0]
         dragStart.current = { x: touch.clientX, y: touch.clientY }
         panStart.current = { x: stateRef.current.panX, y: stateRef.current.panY }
-        isDragging.current = true
+        isDragging.current = stateRef.current.zoom > 1
       }
     },
     [],

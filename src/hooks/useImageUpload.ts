@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback } from "react"
 import type { GridImage } from "../types"
 import {
   ACCEPTED_FORMATS,
@@ -9,33 +9,42 @@ import {
   MAX_IMAGE_DIMENSION,
 } from "../types"
 import { analyzeImageColors } from "../utils/colorAnalysis"
+import { loadImage } from "../utils/loadImage"
+
+const MAX_FILE_SIZE = 50 * 1024 * 1024
 
 interface UploadError {
   file: File
   reason: string
 }
 
-interface UseImageUploadReturn {
-  processFiles: (files: File[], positions: number[]) => Promise<GridImage[]>
-  isProcessing: boolean
+interface ProcessResult {
+  results: GridImage[]
   errors: UploadError[]
-  clearErrors: () => void
+}
+
+interface UseImageUploadReturn {
+  processFiles: (files: File[], positions: number[]) => Promise<ProcessResult>
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes}B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
 }
 
 function validateFile(file: File): string | null {
   if (!ACCEPTED_FORMATS.includes(file.type)) {
-    return `Unsupported format: ${file.type}. Use JPEG, PNG, or WebP.`
+    const ext = file.name.split(".").pop()?.toUpperCase() || "Unknown"
+    return `${ext} files are not supported. Use JPEG, PNG, or WebP.`
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    return `File too large (${formatFileSize(file.size)}). Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`
+  }
+  if (file.size === 0) {
+    return "File appears to be empty."
   }
   return null
-}
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error("Failed to load image"))
-    img.src = url
-  })
 }
 
 function resizeImage(
@@ -76,7 +85,14 @@ function resizeImage(
 
 async function processFile(file: File): Promise<{ file: File; url: string }> {
   const originalUrl = URL.createObjectURL(file)
-  const img = await loadImage(originalUrl)
+
+  let img: HTMLImageElement
+  try {
+    img = await loadImage(originalUrl)
+  } catch {
+    URL.revokeObjectURL(originalUrl)
+    throw new Error("Failed to load image. The file may be corrupted.")
+  }
 
   const needsResize =
     img.naturalWidth > MAX_IMAGE_DIMENSION ||
@@ -99,20 +115,10 @@ async function processFile(file: File): Promise<{ file: File; url: string }> {
 }
 
 export function useImageUpload(): UseImageUploadReturn {
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [errors, setErrors] = useState<UploadError[]>([])
-
-  const clearErrors = useCallback(() => {
-    setErrors([])
-  }, [])
-
   const processFiles = useCallback(
-    async (files: File[], positions: number[]): Promise<GridImage[]> => {
-      setIsProcessing(true)
-      setErrors([])
-
+    async (files: File[], positions: number[]): Promise<ProcessResult> => {
       const results: GridImage[] = []
-      const newErrors: UploadError[] = []
+      const errors: UploadError[] = []
       let positionIndex = 0
 
       for (const file of files) {
@@ -121,7 +127,7 @@ export function useImageUpload(): UseImageUploadReturn {
         const validationError = validateFile(file)
 
         if (validationError) {
-          newErrors.push({ file, reason: validationError })
+          errors.push({ file, reason: validationError })
           continue
         }
 
@@ -137,7 +143,7 @@ export function useImageUpload(): UseImageUploadReturn {
             dominantColor = analysis.dominantColor
             avgLuminance = analysis.avgLuminance
           } catch {
-            /* non-critical */
+            /* color analysis is non-critical */
           }
 
           results.push({
@@ -153,20 +159,16 @@ export function useImageUpload(): UseImageUploadReturn {
             dominantColor,
             avgLuminance,
           })
-        } catch {
-          newErrors.push({ file, reason: "Failed to process image" })
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Failed to process image"
+          errors.push({ file, reason: message })
         }
       }
 
-      if (newErrors.length > 0) {
-        setErrors(newErrors)
-      }
-
-      setIsProcessing(false)
-      return results
+      return { results, errors }
     },
     [],
   )
 
-  return { processFiles, isProcessing, errors, clearErrors }
+  return { processFiles }
 }

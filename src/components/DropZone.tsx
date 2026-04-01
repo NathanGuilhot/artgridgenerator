@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { DragEvent, ReactNode } from "react"
 import { ACCEPTED_FORMATS } from "../types"
 
@@ -11,8 +11,10 @@ interface DropZoneProps {
   className?: string
 }
 
-function filterValidImages(files: FileList | File[], accept: string[]): File[] {
-  return Array.from(files).filter((file) => accept.includes(file.type))
+function filterValidImages(files: FileList | File[], accept: string[]): { valid: File[]; rejected: number } {
+  const all = Array.from(files)
+  const valid = all.filter((file) => accept.includes(file.type))
+  return { valid, rejected: all.length - valid.length }
 }
 
 export function DropZone({
@@ -24,8 +26,22 @@ export function DropZone({
   className = "",
 }: DropZoneProps) {
   const [isDragging, setIsDragging] = useState(false)
+  const [showRejected, setShowRejected] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const dragCounter = useRef(0)
+  const rejectedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (rejectedTimer.current) clearTimeout(rejectedTimer.current)
+    }
+  }, [])
+
+  const flashRejected = useCallback(() => {
+    setShowRejected(true)
+    if (rejectedTimer.current) clearTimeout(rejectedTimer.current)
+    rejectedTimer.current = setTimeout(() => setShowRejected(false), 2000)
+  }, [])
 
   const handleDragEnter = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
@@ -68,12 +84,15 @@ export function DropZone({
       setIsDragging(false)
       if (disabled) return
 
-      const valid = filterValidImages(e.dataTransfer.files, accept)
+      const { valid, rejected } = filterValidImages(e.dataTransfer.files, accept)
+      if (rejected > 0) {
+        flashRejected()
+      }
       if (valid.length > 0) {
         onFiles(valid)
       }
     },
-    [accept, disabled, onFiles],
+    [accept, disabled, onFiles, flashRejected],
   )
 
   const handleClick = useCallback(() => {
@@ -86,14 +105,17 @@ export function DropZone({
       const fileList = e.target.files
       if (!fileList) return
 
-      const valid = filterValidImages(fileList, accept)
+      const { valid, rejected } = filterValidImages(fileList, accept)
+      if (rejected > 0) {
+        flashRejected()
+      }
       if (valid.length > 0) {
         onFiles(valid)
       }
 
       e.target.value = ""
     },
-    [accept, onFiles],
+    [accept, onFiles, flashRejected],
   )
 
   const acceptString = accept.join(",")
@@ -106,8 +128,9 @@ export function DropZone({
       onDrop={handleDrop}
       onClick={handleClick}
       className={`
-        relative cursor-pointer select-none transition-colors duration-150
-        ${isDragging ? "ring-2 ring-accent bg-accent/10" : ""}
+        relative cursor-pointer select-none transition-all duration-150
+        ${isDragging ? "ring-2 ring-accent bg-accent/10 scale-[1.01]" : ""}
+        ${showRejected ? "ring-2 ring-danger/50 bg-danger/5" : ""}
         ${disabled ? "cursor-default opacity-50" : ""}
         ${className}
       `}
@@ -131,11 +154,11 @@ export function DropZone({
         tabIndex={-1}
       />
       {children ?? (
-        <div className="flex flex-col items-center justify-center gap-2 p-8 border-2 border-dashed border-border rounded-lg hover:border-text-muted transition-colors duration-150">
+        <div className="flex flex-col items-center justify-center gap-2 p-6 md:p-8 border-2 border-dashed border-border rounded-lg hover:border-text-muted active:border-accent transition-colors duration-150 min-h-[80px]">
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            width="32"
-            height="32"
+            width="28"
+            height="28"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -148,8 +171,8 @@ export function DropZone({
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <p className="text-text-secondary text-sm">
-            Drop images here or click to browse
+          <p className="text-text-secondary text-sm text-center">
+            Drop images here or tap to browse
           </p>
           <p className="text-text-muted text-xs">JPEG, PNG, or WebP</p>
         </div>
@@ -157,6 +180,13 @@ export function DropZone({
       {isDragging && (
         <div className="absolute inset-0 flex items-center justify-center bg-accent/10 rounded-lg pointer-events-none">
           <p className="text-accent font-medium text-sm">Drop images here</p>
+        </div>
+      )}
+      {showRejected && !isDragging && (
+        <div className="absolute inset-0 flex items-center justify-center bg-danger/5 rounded-lg pointer-events-none">
+          <p className="text-danger font-medium text-xs px-2 text-center">
+            Only JPEG, PNG, and WebP files are supported
+          </p>
         </div>
       )}
     </div>
