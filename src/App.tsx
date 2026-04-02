@@ -29,28 +29,39 @@ function getEmptyPositions(
 }
 
 function App() {
-  const { state, addImage, swapImages, updateImage, setImages, setView, selectCell, filledCount } = useGridState()
+  const { state, addImage, swapImages, updateImage, setImages, setView, selectCell, reset, filledCount } = useGridState()
   const { processFiles } = useImageUpload()
   const hasSortedRef = useRef(false)
-  const [readyForEditor, setReadyForEditor] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    if (filledCount === GRID_SIZE && state.view === "upload" && !hasSortedRef.current) {
-      hasSortedRef.current = true
-      const sorted = autoSortImages(state.images)
-      setImages(sorted)
-      setReadyForEditor(true)
+    if (
+      filledCount !== GRID_SIZE ||
+      state.view !== "upload" ||
+      hasSortedRef.current
+    ) {
+      return
     }
-  }, [filledCount, state.view, state.images, setImages])
+
+    hasSortedRef.current = true
+    const sorted = autoSortImages(state.images)
+    setImages(sorted)
+  }, [filledCount, setImages, state.images, state.view])
 
   useEffect(() => {
-    if (!readyForEditor) return
+    if (
+      !hasSortedRef.current ||
+      filledCount !== GRID_SIZE ||
+      state.view !== "upload"
+    ) {
+      return
+    }
+
     const timer = setTimeout(() => {
       setView("editor")
     }, TRANSITION_DELAY)
     return () => clearTimeout(timer)
-  }, [readyForEditor, setView])
+  }, [filledCount, setView, state.view])
 
   const showErrors = useCallback((uploadErrors: Array<{ reason: string }>) => {
     if (uploadErrors.length === 0) return
@@ -59,10 +70,10 @@ function App() {
     setToastMessage(unique.join(". "))
   }, [])
 
-  const handleResort = useCallback(() => {
-    const sorted = autoSortImages(state.images)
-    setImages(sorted)
-  }, [state.images, setImages])
+  const handleReset = useCallback(() => {
+    reset()
+    hasSortedRef.current = false
+  }, [reset])
 
   const handleReplaceImage = useCallback(
     async (position: number, file: File) => {
@@ -118,7 +129,7 @@ function App() {
             onSelectCell={selectCell}
             onUpdateImage={updateImage}
             onSwapImages={swapImages}
-            onResort={handleResort}
+            onReset={handleReset}
             onReplaceImage={handleReplaceImage}
           />
         )}

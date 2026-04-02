@@ -9,6 +9,8 @@ export interface GridImage {
   file: File
   url: string
   position: number
+  width: number
+  height: number
   zoom: number
   panX: number
   panY: number
@@ -34,6 +36,7 @@ export type GridAction =
   | { type: "SET_IMAGES"; payload: GridSlot[] }
   | { type: "SELECT_CELL"; payload: number | null }
   | { type: "SET_VIEW"; payload: "upload" | "editor" }
+  | { type: "RESET" }
 
 export const CENTER_POSITION = 4
 export const GRID_SIZE = 9

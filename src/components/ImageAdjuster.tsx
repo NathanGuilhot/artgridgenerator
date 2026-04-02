@@ -11,6 +11,13 @@ import {
   MAX_SATURATION,
   ACCEPTED_FORMATS,
 } from "../types"
+import {
+  clampPan,
+  clampZoom,
+  getMaxPan,
+  MAX_ZOOM,
+  MIN_ZOOM,
+} from "../utils/imageTransform"
 
 interface ImageAdjusterProps {
   image: GridImage
@@ -21,6 +28,8 @@ interface ImageAdjusterProps {
 
 const BRIGHTNESS_STEP = 0.01
 const SATURATION_STEP = 0.01
+const ZOOM_STEP = 0.01
+const PAN_STEP = 0.01
 
 export function ImageAdjuster({
   image,
@@ -42,6 +51,48 @@ export function ImageAdjuster({
       onUpdate({ saturation: parseFloat(e.target.value) })
     },
     [onUpdate],
+  )
+
+  const handleZoomChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const zoom = clampZoom(parseFloat(e.target.value))
+      onUpdate({
+        zoom,
+        panX: clampPan(image.panX, image.width, image.height, zoom, "x"),
+        panY: clampPan(image.panY, image.width, image.height, zoom, "y"),
+      })
+    },
+    [image.height, image.panX, image.panY, image.width, onUpdate],
+  )
+
+  const handlePanXChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onUpdate({
+        panX: clampPan(
+          parseFloat(e.target.value),
+          image.width,
+          image.height,
+          image.zoom,
+          "x",
+        ),
+      })
+    },
+    [image.height, image.width, image.zoom, onUpdate],
+  )
+
+  const handlePanYChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onUpdate({
+        panY: clampPan(
+          parseFloat(e.target.value),
+          image.width,
+          image.height,
+          image.zoom,
+          "y",
+        ),
+      })
+    },
+    [image.height, image.width, image.zoom, onUpdate],
   )
 
   const handleReset = useCallback(() => {
@@ -77,6 +128,13 @@ export function ImageAdjuster({
     image.zoom === DEFAULT_ZOOM &&
     image.panX === DEFAULT_PAN &&
     image.panY === DEFAULT_PAN
+  const maxPanX = getMaxPan(image.width, image.height, image.zoom, "x")
+  const maxPanY = getMaxPan(image.width, image.height, image.zoom, "y")
+  const zoomPercent = Math.round(image.zoom * 100)
+  const panXPercent = Math.round(image.panX * 100)
+  const panYPercent = Math.round(image.panY * 100)
+  const panXDisabled = maxPanX === DEFAULT_PAN
+  const panYDisabled = maxPanY === DEFAULT_PAN
 
   return (
     <div
@@ -157,6 +215,85 @@ export function ImageAdjuster({
           onChange={handleSaturationChange}
           className="slider w-full"
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="zoom-slider"
+            className="text-xs text-text-muted"
+          >
+            Zoom
+          </label>
+          <span className="text-xs tabular-nums text-text-muted">
+            {zoomPercent}%
+          </span>
+        </div>
+        <input
+          id="zoom-slider"
+          type="range"
+          min={MIN_ZOOM}
+          max={MAX_ZOOM}
+          step={ZOOM_STEP}
+          value={image.zoom}
+          onChange={handleZoomChange}
+          className="slider w-full"
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="pan-x-slider"
+            className="text-xs text-text-muted"
+          >
+            Pan horizontal
+          </label>
+          <span className="text-xs tabular-nums text-text-muted">
+            {panXPercent}%
+          </span>
+        </div>
+        <input
+          id="pan-x-slider"
+          type="range"
+          min={-maxPanX}
+          max={maxPanX}
+          step={PAN_STEP}
+          value={panXDisabled ? DEFAULT_PAN : image.panX}
+          onChange={handlePanXChange}
+          disabled={panXDisabled}
+          className="slider w-full disabled:opacity-30"
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="pan-y-slider"
+            className="text-xs text-text-muted"
+          >
+            Pan vertical
+          </label>
+          <span className="text-xs tabular-nums text-text-muted">
+            {panYPercent}%
+          </span>
+        </div>
+        <input
+          id="pan-y-slider"
+          type="range"
+          min={-maxPanY}
+          max={maxPanY}
+          step={PAN_STEP}
+          value={panYDisabled ? DEFAULT_PAN : image.panY}
+          onChange={handlePanYChange}
+          disabled={panYDisabled}
+          className="slider w-full disabled:opacity-30"
+        />
+        <span className="text-[11px] text-text-muted">
+          {panXDisabled && panYDisabled
+            ? "Increase zoom to enable panning."
+            : "Use pan controls to reposition the crop inside the cell."}
+        </span>
       </div>
 
       <div className="flex gap-2 pt-1">

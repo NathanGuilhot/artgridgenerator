@@ -65,6 +65,10 @@ export function gridReducer(state: GridState, action: GridAction): GridState {
       return { ...state, view: action.payload }
     }
 
+    case "RESET": {
+      return initialGridState
+    }
+
     default:
       return state
   }

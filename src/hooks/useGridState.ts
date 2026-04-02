@@ -41,6 +41,13 @@ export function useGridState() {
     dispatch({ type: "SET_VIEW", payload: view })
   }, [])
 
+  const reset = useCallback(() => {
+    for (const img of state.images) {
+      if (img) URL.revokeObjectURL(img.url)
+    }
+    dispatch({ type: "RESET" })
+  }, [state.images])
+
   const filledCount = state.images.filter(Boolean).length
 
   return {
@@ -53,6 +60,7 @@ export function useGridState() {
     setImages,
     selectCell,
     setView,
+    reset,
     filledCount,
   }
 }

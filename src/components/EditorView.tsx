@@ -13,7 +13,7 @@ interface EditorViewProps {
   onSelectCell: (position: number | null) => void
   onUpdateImage: (position: number, updates: Partial<GridImage>) => void
   onSwapImages: (from: number, to: number) => void
-  onResort: () => void
+  onReset: () => void
   onReplaceImage: (position: number, file: File) => void
 }
 
@@ -34,7 +34,7 @@ function useIsMobile() {
   return isMobile
 }
 
-function ResortIcon({ className }: { className?: string }) {
+function ResetIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -43,15 +43,13 @@ function ResortIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
     >
-      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-      <path d="M21 3v5h-5" />
-      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-      <path d="M3 21v-5h5" />
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M5 6v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6" />
     </svg>
   )
 }
@@ -107,7 +105,7 @@ export function EditorView({
   onSelectCell,
   onUpdateImage,
   onSwapImages,
-  onResort,
+  onReset,
   onReplaceImage,
 }: EditorViewProps) {
   const isMobile = useIsMobile()
@@ -178,7 +176,6 @@ export function EditorView({
           images={images}
           selectedCell={selectedCell}
           onSelectCell={onSelectCell}
-          onUpdateImage={onUpdateImage}
           onSwapImages={onSwapImages}
         />
       </div>
@@ -186,11 +183,11 @@ export function EditorView({
       <div className="hidden md:flex justify-center gap-3 animate-slide-up" style={{ animationDelay: "100ms" }}>
         <button
           type="button"
-          onClick={onResort}
-          className="group flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-text-secondary bg-surface hover:bg-surface-hover active:scale-[0.97] border border-border hover:border-border-hover rounded-lg transition-all duration-150 cursor-pointer"
+          onClick={onReset}
+          className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-text-secondary bg-surface hover:bg-surface-hover active:scale-[0.97] border border-border hover:border-border-hover rounded-lg transition-all duration-150 cursor-pointer"
         >
-          <ResortIcon className="transition-transform duration-300 group-hover:rotate-180" />
-          Re-sort
+          <ResetIcon />
+          Reset
         </button>
         <button
           type="button"
@@ -207,11 +204,11 @@ export function EditorView({
           <div className="flex items-center gap-3 px-4 py-3">
             <button
               type="button"
-              onClick={onResort}
+              onClick={onReset}
               className="flex items-center justify-center gap-2 min-h-[44px] px-4 flex-1 text-sm font-medium text-text-secondary bg-surface active:bg-surface-hover border border-border rounded-lg transition-colors duration-150 cursor-pointer"
             >
-              <ResortIcon />
-              Re-sort
+              <ResetIcon />
+              Reset
             </button>
             <button
               type="button"

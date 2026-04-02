@@ -1,7 +1,9 @@
 import { useCallback, useRef, useState } from "react"
 import { CENTER_POSITION } from "../types"
-import type { GridImage, GridSlot } from "../types"
-import { useZoomPan } from "../hooks/useZoomPan"
+import type { GridSlot } from "../types"
+import { clampPan, clampZoom, getCoverDimensions } from "../utils/imageTransform"
+
+const loadedImageIds = new Set<string>()
 
 interface GridCellProps {
   position: number
@@ -10,9 +12,9 @@ interface GridCellProps {
   isDragSource: boolean
   isDropTarget: boolean
   isDragActive: boolean
+  isSwapHidden?: boolean
   dragOffset?: { x: number; y: number }
   onSelect: (position: number) => void
-  onUpdateImage: (position: number, updates: Partial<GridImage>) => void
   onDragPointerDown: (position: number, e: React.PointerEvent) => void
   onDragPointerMove: (e: React.PointerEvent) => void
   onDragPointerUp: () => void
@@ -26,9 +28,9 @@ export function GridCell({
   isDragSource,
   isDropTarget,
   isDragActive,
+  isSwapHidden = false,
   dragOffset,
   onSelect,
-  onUpdateImage,
   onDragPointerDown,
   onDragPointerMove,
   onDragPointerUp,
@@ -37,30 +39,20 @@ export function GridCell({
   const isCenter = position === CENTER_POSITION
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null)
   const [isHovered, setIsHovered] = useState(false)
-  const [isLoaded, setIsLoaded] = useState(false)
-  const prevUrlRef = useRef(image?.url)
+  const [, setLoadVersion] = useState(0)
 
-  if (image?.url !== prevUrlRef.current) {
-    prevUrlRef.current = image?.url
-    if (image) {
-      setIsLoaded(false)
-    }
-  }
+  const normalizedZoom = image ? clampZoom(image.zoom) : 1
+  const normalizedPanX = image
+    ? clampPan(image.panX, image.width, image.height, normalizedZoom, "x")
+    : 0
+  const normalizedPanY = image
+    ? clampPan(image.panY, image.width, image.height, normalizedZoom, "y")
+    : 0
 
-  const handleZoomPanChange = useCallback(
-    (updates: Partial<{ zoom: number; panX: number; panY: number }>) => {
-      onUpdateImage(position, updates)
-    },
-    [position, onUpdateImage],
-  )
-
-  const { elementRef } = useZoomPan({
-    zoom: image?.zoom ?? 1,
-    panX: image?.panX ?? 0,
-    panY: image?.panY ?? 0,
-    onChange: handleZoomPanChange,
-    enabled: !!image && !isDragActive,
-  })
+  const coverDimensions = image
+    ? getCoverDimensions(image.width, image.height)
+    : null
+  const isLoaded = !image || loadedImageIds.has(image.id)
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -88,37 +80,49 @@ export function GridCell({
 
   const imgStyle = image
     ? {
-        transform: `scale(${image.zoom}) translate(${image.panX * 100}%, ${image.panY * 100}%)`,
+        width: `${coverDimensions!.width * normalizedZoom * 100}%`,
+        height: `${coverDimensions!.height * normalizedZoom * 100}%`,
+        left: `calc(50% + ${normalizedPanX * normalizedZoom * 100}%)`,
+        top: `calc(50% + ${normalizedPanY * normalizedZoom * 100}%)`,
+        transform: "translate(-50%, -50%)",
         filter: `brightness(${image.brightness}) saturate(${image.saturation})`,
-        transformOrigin: "center center" as const,
-        transition: "transform 0.08s ease-out, filter 0.15s ease",
+        transition: isSwapHidden
+          ? "none"
+          : "width 0.08s ease-out, height 0.08s ease-out, left 0.08s ease-out, top 0.08s ease-out, filter 0.15s ease",
         opacity: isLoaded ? 1 : 0,
       }
     : undefined
 
-  const cellStyle: React.CSSProperties = isDragSource && dragOffset
-    ? {
-        transform: `translate(${dragOffset.x}px, ${dragOffset.y}px) scale(1.06)`,
-        zIndex: 50,
-        boxShadow: "0 20px 56px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.4)",
-        transition: "box-shadow 0.2s ease, transform 0s",
-      }
-    : {
-        transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, opacity 0.2s ease",
-      }
+  let cellStyle: React.CSSProperties
+  if (isDragSource && dragOffset) {
+    cellStyle = {
+      transform: `translate(${dragOffset.x}px, ${dragOffset.y}px) scale(1.06)`,
+      zIndex: 50,
+      boxShadow: "0 20px 56px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.4)",
+      transition: "box-shadow 0.2s ease, transform 0s",
+    }
+  } else if (isSwapHidden) {
+    cellStyle = {
+      transition: "none",
+    }
+  } else {
+    cellStyle = {
+      transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease",
+    }
+  }
 
   const showHoverOverlay = isHovered && !isDragActive && !isSelected && !!image
 
   return (
     <div
-      ref={elementRef}
       data-cell-position={position}
       className={`
         relative aspect-square overflow-hidden cursor-pointer
         bg-surface select-none
         ${isSelected && !isDragSource ? "ring-2 ring-accent ring-inset" : ""}
         ${isDropTarget ? "ring-2 ring-accent-hover ring-inset scale-[1.02]" : ""}
-        ${isDragActive && !isDragSource && !isDropTarget ? "opacity-50" : ""}
+        ${isSwapHidden ? "opacity-0" : ""}
+        ${isDragActive && !isDragSource && !isDropTarget && !isSwapHidden ? "opacity-50" : ""}
       `}
       onPointerDown={handlePointerDown}
       onPointerMove={onDragPointerMove}
@@ -137,17 +141,22 @@ export function GridCell({
       }}
       aria-label={isCenter ? "Center photo" : `Artwork cell ${position + 1}`}
       aria-pressed={isSelected}
-      style={{ touchAction: "none", ...cellStyle }}
+      style={cellStyle}
     >
       {image ? (
         <>
           <img
             src={image.url}
             alt={isCenter ? "Your photo" : `Artwork ${position + 1}`}
-            className="absolute inset-0 w-full h-full object-cover will-change-transform transition-opacity duration-300"
+            className="absolute will-change-[width,height,left,top] transition-opacity duration-300 pointer-events-none select-none max-w-none"
             style={imgStyle}
             draggable={false}
-            onLoad={() => setIsLoaded(true)}
+            onLoad={() => {
+              if (!loadedImageIds.has(image.id)) {
+                loadedImageIds.add(image.id)
+                setLoadVersion((version) => version + 1)
+              }
+            }}
           />
           {showHoverOverlay && (
             <div className="absolute inset-0 bg-white/5 pointer-events-none transition-opacity duration-150" />

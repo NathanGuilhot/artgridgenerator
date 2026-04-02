@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import type { GridSlot } from "../types"
 import { EXPORT_SIZE, CELL_GAP, GRID_COLS, GRID_SIZE } from "../types"
 import { loadImage } from "../utils/loadImage"
+import { clampPan, clampZoom, getCoverDimensions } from "../utils/imageTransform"
 
 export interface ExportState {
   isExporting: boolean
@@ -30,18 +31,19 @@ function drawCellToCanvas(
 
   const imgW = img.naturalWidth
   const imgH = img.naturalHeight
-  const coverScale = Math.max(cellSize / imgW, cellSize / imgH)
-  const baseW = imgW * coverScale
-  const baseH = imgH * coverScale
+  const cover = getCoverDimensions(imgW, imgH)
+  const normalizedZoom = clampZoom(zoom)
+  const normalizedPanX = clampPan(panX, imgW, imgH, normalizedZoom, "x")
+  const normalizedPanY = clampPan(panY, imgW, imgH, normalizedZoom, "y")
 
-  const drawW = baseW * zoom
-  const drawH = baseH * zoom
+  const drawW = cellSize * cover.width * normalizedZoom
+  const drawH = cellSize * cover.height * normalizedZoom
 
   const centerX = cellX + cellSize / 2
   const centerY = cellY + cellSize / 2
 
-  const drawX = centerX - drawW / 2 + panX * cellSize * zoom
-  const drawY = centerY - drawH / 2 + panY * cellSize * zoom
+  const drawX = centerX - drawW / 2 + normalizedPanX * cellSize * normalizedZoom
+  const drawY = centerY - drawH / 2 + normalizedPanY * cellSize * normalizedZoom
 
   ctx.drawImage(img, drawX, drawY, drawW, drawH)
 

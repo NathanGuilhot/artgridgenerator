@@ -83,7 +83,9 @@ function resizeImage(
   })
 }
 
-async function processFile(file: File): Promise<{ file: File; url: string }> {
+async function processFile(
+  file: File,
+): Promise<{ file: File; url: string; width: number; height: number }> {
   const originalUrl = URL.createObjectURL(file)
 
   let img: HTMLImageElement
@@ -99,11 +101,22 @@ async function processFile(file: File): Promise<{ file: File; url: string }> {
     img.naturalHeight > MAX_IMAGE_DIMENSION
 
   if (!needsResize) {
-    return { file, url: originalUrl }
+    return {
+      file,
+      url: originalUrl,
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+    }
   }
 
   URL.revokeObjectURL(originalUrl)
 
+  const scale = Math.min(
+    MAX_IMAGE_DIMENSION / img.naturalWidth,
+    MAX_IMAGE_DIMENSION / img.naturalHeight,
+  )
+  const width = Math.round(img.naturalWidth * scale)
+  const height = Math.round(img.naturalHeight * scale)
   const blob = await resizeImage(img, MAX_IMAGE_DIMENSION)
   const resizedFile = new File([blob], file.name, {
     type: "image/jpeg",
@@ -111,7 +124,7 @@ async function processFile(file: File): Promise<{ file: File; url: string }> {
   })
   const resizedUrl = URL.createObjectURL(resizedFile)
 
-  return { file: resizedFile, url: resizedUrl }
+  return { file: resizedFile, url: resizedUrl, width, height }
 }
 
 export function useImageUpload(): UseImageUploadReturn {
@@ -132,7 +145,7 @@ export function useImageUpload(): UseImageUploadReturn {
         }
 
         try {
-          const { file: processedFile, url } = await processFile(file)
+          const { file: processedFile, url, width, height } = await processFile(file)
           const position = positions[positionIndex]
           positionIndex++
 
@@ -151,6 +164,8 @@ export function useImageUpload(): UseImageUploadReturn {
             file: processedFile,
             url,
             position,
+            width,
+            height,
             zoom: DEFAULT_ZOOM,
             panX: DEFAULT_PAN,
             panY: DEFAULT_PAN,
